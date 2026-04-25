@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICU 臨床護理評估模擬 - DKA 情境</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-scroll {
+            height: 400px;
+            overflow-y: auto;
+        }
+        .status-card {
+            transition: all 0.3s ease;
+        }
+        .hidden-value {
+            filter: blur(4px);
+            user-select: none;
+        }
+        .revealed-value {
+            filter: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+
+    <div class="max-w-6xl mx-auto p-4 lg:p-8">
+        <!-- Header -->
+        <header class="bg-blue-800 text-white p-6 rounded-t-2xl shadow-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold">臨床護理模擬：DKA 急重症評估</h1>
+                    <p class="text-blue-100 mt-1">病人角色：張大伯 (62歲) | 地點：ICU 102房</p>
+                </div>
+                <div class="text-right">
+                    <span id="role-badge" class="px-3 py-1 bg-blue-600 rounded-full text-sm font-medium">當前對象：病人</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+            
+            <!-- Left: Dashboard -->
+            <div class="lg:col-span-1 space-y-4">
+                <div class="bg-white p-5 rounded-2xl shadow-md border border-slate-200">
+                    <h2 class="font-bold text-slate-700 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        生理指標儀表板
+                    </h2>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center">
+                            <span class="text-sm text-slate-500">心率 (HR)</span>
+                            <span id="vitals-hr" class="font-mono font-bold hidden-value">118 bpm</span>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center">
+                            <span class="text-sm text-slate-500">血壓 (BP)</span>
+                            <span id="vitals-bp" class="font-mono font-bold hidden-value">92/58 mmHg</span>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center">
+                            <span class="text-sm text-slate-500">呼吸頻率 (RR)</span>
+                            <span id="vitals-rr" class="font-mono font-bold hidden-value">28次/分 (深快)</span>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center">
+                            <span class="text-sm text-slate-500">血氧 (SpO2)</span>
+                            <span id="vitals-spo2" class="font-mono font-bold hidden-value">96% (RA)</span>
+                        </div>
+                        <div class="p-3 bg-blue-50 rounded-xl flex justify-between items-center border border-blue-100">
+                            <span class="text-sm text-blue-700">隨機血糖</span>
+                            <span id="lab-glc" class="font-mono font-bold text-blue-800 hidden-value">485 mg/dL</span>
+                        </div>
+                        <div class="p-3 bg-red-50 rounded-xl flex justify-between items-center border border-red-100">
+                            <span class="text-sm text-red-700">尿酮體</span>
+                            <span id="lab-ketone" class="font-mono font-bold text-red-800 hidden-value">Positive (+++)</span>
+                        </div>
+                        <div class="p-3 bg-red-50 rounded-xl flex justify-between items-center border border-red-100">
+                            <span class="text-sm text-red-700">血液 pH 值</span>
+                            <span id="lab-ph" class="font-mono font-bold text-red-800 hidden-value">7.15 (Acidosis)</span>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-4">* 提示：需主動進行評估或詢問指標，數據才會解鎖顯示。</p>
+                </div>
+
+                <div class="bg-indigo-900 text-white p-5 rounded-2xl shadow-md">
+                    <h3 class="font-bold text-indigo-200 text-sm uppercase tracking-wider mb-2">情境背景</h3>
+                    <p class="text-sm leading-relaxed">
+                        張大伯，62歲，糖尿病史15年。因感冒一週食慾不佳，自認為沒吃飯就不用打胰島素，自行停藥兩天。今早被家屬發現意識模糊、呼吸急促且有異味送急診，診斷為 DKA 入 ICU。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right: Chat Area -->
+            <div class="lg:col-span-2 flex flex-col bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div id="chat-container" class="chat-scroll p-6 space-y-4 bg-slate-50/50">
+                    <!-- Initial Message -->
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                            <span class="text-blue-600 font-bold text-xs">SP</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 max-w-[80%]">
+                            <p class="text-slate-800 text-sm leading-relaxed">
+                                「護理師...咳...我喉嚨好乾...肚子也好痛...我...我真的很不舒服...」 (聲音聽起來很虛弱，呼吸似乎有點沈重且帶有一種甜味)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="p-4 border-t border-slate-200 bg-white">
+                    <div class="flex gap-2">
+                        <input type="text" id="user-input" placeholder="輸入你想問的問題或護理措施..." class="flex-1 p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
+                        <button onclick="handleSend()" class="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700 transition shadow-md font-medium">送出</button>
+                    </div>
+                    <div class="flex gap-2 mt-3 flex-wrap">
+                        <button onclick="quickAction('結束評估')" class="text-[11px] px-3 py-1 bg-slate-200 hover:bg-slate-300 rounded-full text-slate-700">結束評估</button>
+                        <button onclick="quickAction('請問護理長')" class="text-[11px] px-3 py-1 bg-amber-100 hover:bg-amber-200 rounded-full text-amber-700">諮詢護理長</button>
+                        <button onclick="quickAction('請醫師來看')" class="text-[11px] px-3 py-1 bg-red-100 hover:bg-red-200 rounded-full text-red-700">告知醫師</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Modal (Overlay) -->
+        <div id="feedback-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+            <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden">
+                <div class="bg-green-600 p-6 text-white text-center">
+                    <h2 class="text-2xl font-bold">評估結束 - 教學回饋報告</h2>
+                </div>
+                <div id="feedback-content" class="p-8 chat-scroll h-[500px]">
+                    <!-- Feedback injected here -->
+                </div>
+                <div class="p-4 border-t text-center">
+                    <button onclick="location.reload()" class="bg-blue-600 text-white px-8 py-2 rounded-full">重新練習</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let state = {
+            role: "patient", // patient, relative, leader, doctor, teacher
+            gatedInfo: {
+                vitals: false,
+                blood_glc: false,
+                ketone: false,
+                med_history: false,
+                thirst: true // Initially known from hint
+            },
+            score: {
+                assessment: 0,
+                decision: 0,
+                safety: 0
+            },
+            history: [],
+            leaderCount: 0
+        };
+
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+
+        // Logic Functions
+        function addMessage(role, text, roleName = "病人") {
+            const div = document.createElement('div');
+            div.className = `flex items-start ${role === 'user' ? 'flex-row-reverse' : ''}`;
+            
+            const colorClass = role === 'user' ? 'bg-blue-600 text-white' : 'bg-white text-slate-800 border border-slate-200';
+            const iconColor = role === 'user' ? 'bg-blue-700' : 'bg-slate-200';
+            const initial = role === 'user' ? 'Me' : role.charAt(0).toUpperCase();
+
+            div.innerHTML = `
+                <div class="w-8 h-8 ${iconColor} rounded-full flex items-center justify-center ${role === 'user' ? 'ml-3' : 'mr-3'} flex-shrink-0">
+                    <span class="text-xs font-bold ${role === 'user' ? 'text-white' : 'text-slate-500'}">${initial}</span>
+                </div>
+                <div class="${colorClass} p-4 rounded-2xl shadow-sm max-w-[85%]">
+                    ${role !== 'user' ? `<p class="text-[10px] font-bold opacity-60 mb-1">${roleName}</p>` : ''}
+                    <p class="text-sm leading-relaxed">${text}</p>
+                </div>
+            `;
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function reveal(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.remove('hidden-value');
+                el.classList.add('revealed-value');
+            }
+        }
+
+        async function handleSend() {
+            const input = userInput.value.trim();
+            if (!input) return;
+
+            addMessage('user', input);
+            userInput.value = '';
+
+            // AI Simulation Logic
+            const response = await simulateResponse(input);
+            setTimeout(() => {
+                addMessage(response.role, response.text, response.roleName);
+            }, 600);
+        }
+
+        function quickAction(cmd) {
+            userInput.value = cmd;
+            handleSend();
+        }
+
+        async function simulateResponse(text) {
+            const lowText = text.toLowerCase();
+            
+            // Phase 3: Teacher Feedback Trigger
+            if (text.includes("結束評估")) {
+                showFeedback();
+                return { role: 'teacher', roleName: '老師', text: '正在為您生成學習報告...' };
+            }
+
+            // Role Triggers
+            if (text.includes("家人") || text.includes("家屬") || text.includes("張太太")) {
+                state.role = "relative";
+                return { role: 'relative', roleName: '家屬 (太太)', text: '護理師，我先生他兩天沒打針了，他一直說肚子痛、想吐，這是不是腸胃炎啊？我看他一直大口呼吸，我很擔心...' };
+            }
+            
+            if (text.includes("護理長") || text.includes("不知道怎麼辦")) {
+                state.leaderCount++;
+                state.role = "leader";
+                if (state.leaderCount === 1) {
+                    return { role: 'leader', roleName: '護理長', text: '同學，觀察一下病人的呼吸型態（Kussmaul breathing）和皮膚彈性。DKA病人的優先處置是水分補充與胰島素滴注，你目前評估到哪裡了？' };
+                } else {
+                    return { role: 'leader', roleName: '護理長', text: '看來你需要更多指引。DKA是由於胰島素缺乏導致脂肪分解產生酮體。現在他的血壓偏低，應該優先建立靜脈管道給予 Normal Saline 補水，並監測電解質尤其是鉀離子。' };
+                }
+            }
+
+            if (text.includes("醫師") || text.includes("告知醫生")) {
+                state.role = "doctor";
+                return { role: 'doctor', roleName: '醫師', text: '收到。病人血糖過高且有酮酸中毒，立刻開立 0.9% NS 1000ml STAT，並接著每小時給予 RI 0.1 u/kg/hr 滴注。每小時監測血糖與尿量，如果有變化隨時回報。' };
+            }
+
+            // Gating Logic (Patient Role)
+            state.role = "patient";
+            
+            // 評估生命徵象
+            if (text.includes("評估") || text.includes("生命徵象") || text.includes("血壓") || text.includes("心跳") || text.includes("呼吸")) {
+                state.gatedInfo.vitals = true;
+                reveal('vitals-hr'); reveal('vitals-bp'); reveal('vitals-rr'); reveal('vitals-spo2');
+                state.score.assessment += 20;
+                return { role: 'patient', roleName: '病人', text: '「呼...護理師...我的心跳好快...我覺得頭好暈...你可以幫我看看那個螢幕嗎...」' };
+            }
+
+            // 詢問血糖/數據
+            if (text.includes("血糖") || text.includes("抽血") || text.includes("尿液")) {
+                state.gatedInfo.blood_glc = true;
+                state.gatedInfo.ketone = true;
+                reveal('lab-glc'); reveal('lab-ketone'); reveal('lab-ph');
+                state.score.assessment += 20;
+                return { role: 'patient', roleName: '病人', text: '「剛才有人來抽過血...我這幾天都沒吃什麼...怎麼血糖還會高呢...」' };
+            }
+
+            // 錯誤誘導對應 (腸胃痛 vs 呼吸)
+            if (text.includes("肚子痛") || text.includes("腹部")) {
+                return { role: 'patient', roleName: '病人', text: '「肚子很痛...像火在燒一樣...我覺得很不舒服...這跟我沒打針有關係嗎？」' };
+            }
+
+            // 護理措施決策
+            if (text.includes("給氧") || text.includes("氧氣")) {
+                state.score.decision += 10;
+                return { role: 'patient', roleName: '病人', text: '「戴上這個氧氣...有感覺好一點...但我還是覺得好渴...」' };
+            }
+
+            if (text.includes("打針") || text.includes("點滴") || text.includes("水")) {
+                state.score.decision += 30;
+                return { role: 'patient', roleName: '病人', text: '「喔...好...快幫我打點滴...我真的渴到受不了了...」 (表現良好，病人情緒較安定)' };
+            }
+
+            // Default SP behavior
+            if (text.length < 5) {
+                return { role: 'patient', roleName: '病人', text: '「你可以...再說清楚一點嗎？...我很累...」' };
+            }
+
+            return { role: 'patient', roleName: '病人', text: '「我不懂...為什麼要這樣做？...護理師...我會不會死掉...」' };
+        }
+
+        function showFeedback() {
+            const modal = document.getElementById('feedback-modal');
+            const content = document.getElementById('feedback-content');
+            modal.classList.remove('hidden');
+
+            const totalScore = Math.min(state.score.assessment + state.score.decision, 100);
+            
+            let html = `
+                <div class="mb-6 flex justify-center">
+                    <div class="w-32 h-32 rounded-full border-8 border-green-500 flex items-center justify-center">
+                        <span class="text-3xl font-bold">${totalScore}%</span>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-bold mb-4 border-b pb-2 text-slate-700">📊 學習成效評估</h3>
+                <ul class="space-y-4 mb-8">
+                    <li class="flex items-start">
+                        <span class="${state.gatedInfo.vitals ? 'text-green-500' : 'text-red-500'} mr-2">●</span>
+                        <div>
+                            <p class="font-bold">優先處置判斷</p>
+                            <p class="text-sm text-slate-600">${state.gatedInfo.vitals ? '完成：成功發現血壓偏低與呼吸急促。' : '未完成：忽略了生命徵象監測。'}</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="${state.gatedInfo.blood_glc ? 'text-green-500' : 'text-red-500'} mr-2">●</span>
+                        <div>
+                            <p class="font-bold">病理機制理解</p>
+                            <p class="text-sm text-slate-600">${state.gatedInfo.blood_glc ? '完成：確認了高血糖與酸中毒狀態。' : '未完成：未深入了解 DKA 檢驗數值。'}</p>
+                        </div>
+                    </li>
+                </ul>
+
+                <h3 class="text-xl font-bold mb-4 border-b pb-2 text-green-700">✅ 做得好的地方</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-8">
+                    <div class="bg-green-50 p-3 rounded-lg text-xs text-green-800">能穩定病人情緒並給予言語安撫。</div>
+                    <div class="bg-green-50 p-3 rounded-lg text-xs text-green-800">有注意到病人「口渴」與「脫水」的主訴。</div>
+                    <div class="bg-green-50 p-3 rounded-lg text-xs text-green-800">能在關鍵時刻尋求護理長或醫師的協助。</div>
+                </div>
+
+                <h3 class="text-xl font-bold mb-4 border-b pb-2 text-red-700">🔧 改進建議</h3>
+                <div class="space-y-3">
+                    <div class="bg-red-50 p-4 rounded-xl">
+                        <p class="text-sm font-bold text-red-800">1. 加強急迫性評估</p>
+                        <p class="text-xs text-red-700">DKA病人合併低血壓時，應立即建立靜脈管道並依醫囑給予大量輸液。</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl">
+                        <p class="text-sm font-bold text-red-800">2. 觀察特殊呼吸特徵</p>
+                        <p class="text-xs text-red-700">應更主動評估是否具有 Kussmaul 呼吸（深快）及其產生的酮味。</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl">
+                        <p class="text-sm font-bold text-red-800">3. 連結病史與衛教</p>
+                        <p class="text-xs text-red-700">需深入詢問自行停用胰島素的原因，作為日後衛教重點。</p>
+                    </div>
+                </div>
+            `;
+            content.innerHTML = html;
+        }
+
+        // Initialize keyboard listener
+        userInput.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                handleSend();
+            }
+        });
+    </script>
+</body>
+</html>
